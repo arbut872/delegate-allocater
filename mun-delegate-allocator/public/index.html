@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MUN Delegate Allocator</title>
+  <meta name="description" content="Model United Nations conference delegate allocation system. Connect your Google Sheet and allocate delegates to committees and countries." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Animated background particles -->
+  <div class="bg-particles" id="particles"></div>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-content">
+      <div class="logo">
+        <div class="logo-icon">
+          <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="24" cy="24" r="20" stroke="url(#grad)" stroke-width="2.5" fill="none"/>
+            <ellipse cx="24" cy="24" rx="20" ry="8" stroke="url(#grad)" stroke-width="1.5" fill="none" transform="rotate(0)"/>
+            <ellipse cx="24" cy="24" rx="20" ry="8" stroke="url(#grad)" stroke-width="1.5" fill="none" transform="rotate(60 24 24)"/>
+            <ellipse cx="24" cy="24" rx="20" ry="8" stroke="url(#grad)" stroke-width="1.5" fill="none" transform="rotate(120 24 24)"/>
+            <circle cx="24" cy="24" r="3" fill="url(#grad)"/>
+            <defs>
+              <linearGradient id="grad" x1="0" y1="0" x2="48" y2="48">
+                <stop offset="0%" stop-color="#6366f1"/>
+                <stop offset="100%" stop-color="#06b6d4"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div class="logo-text">
+          <h1>MUN Delegate Allocator</h1>
+          <p class="logo-subtitle">Conference Management System</p>
+        </div>
+      </div>
+      <div class="header-status" id="header-status">
+        <span class="status-dot disconnected" id="status-dot"></span>
+        <span class="status-text" id="status-text">Disconnected</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Connection Panel -->
+    <section class="card connection-card" id="connection-section">
+      <div class="card-header">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        </div>
+        <h2>Connect Google Sheet</h2>
+      </div>
+      <p class="card-description">Enter your Google Sheet ID to get started. You can find it in the sheet URL:<br>
+        <code>https://docs.google.com/spreadsheets/d/<strong>SHEET_ID</strong>/edit</code>
+      </p>
+      <div class="connect-form">
+        <div class="input-group">
+          <input type="text" id="sheet-id-input" placeholder="Paste your Google Sheet ID here..." autocomplete="off" />
+          <button class="btn btn-primary" id="connect-btn" onclick="connectSheet()">
+            <span class="btn-text">Connect</span>
+            <span class="btn-loader" hidden></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Allocation Form -->
+    <section class="card allocation-card hidden" id="allocation-section">
+      <div class="card-header">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+        </div>
+        <h2>Allocate Delegate</h2>
+      </div>
+      <form id="allocate-form" onsubmit="handleAllocate(event)">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="delegate-name">Delegate Name</label>
+            <input type="text" id="delegate-name" placeholder="Enter delegate's full name" required autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="delegate-institution">Institution / School</label>
+            <input type="text" id="delegate-institution" placeholder="Enter institution name" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="delegate-committee">Committee</label>
+            <select id="delegate-committee" required>
+              <option value="" disabled selected>Select a committee...</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="delegate-country">Country</label>
+            <div class="autocomplete-wrapper">
+              <input type="text" id="delegate-country" placeholder="Type to search countries..." required autocomplete="off" />
+              <ul class="autocomplete-list" id="country-list" hidden></ul>
+            </div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-allocate" id="allocate-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><polyline points="20 6 9 17 4 12"/></svg>
+          <span class="btn-text">Allocate Delegate</span>
+          <span class="btn-loader" hidden></span>
+        </button>
+      </form>
+    </section>
+
+    <!-- Current Allocations -->
+    <section class="card allocations-card hidden" id="allocations-section">
+      <div class="card-header">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <h2>Current Allocations</h2>
+        <div class="card-header-actions">
+          <button class="btn btn-ghost btn-sm" onclick="loadDelegates()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      <!-- Committee filter tabs -->
+      <div class="committee-tabs" id="committee-tabs"></div>
+
+      <!-- Stats bar -->
+      <div class="stats-bar" id="stats-bar"></div>
+
+      <!-- Delegates table -->
+      <div class="table-wrapper">
+        <table class="delegates-table" id="delegates-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Delegate Name</th>
+              <th>Country</th>
+              <th>Institution</th>
+              <th>Committee</th>
+            </tr>
+          </thead>
+          <tbody id="delegates-tbody">
+          </tbody>
+        </table>
+        <div class="empty-state hidden" id="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" width="48" height="48"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+          <p>No delegates allocated yet</p>
+          <span>Use the form above to allocate your first delegate</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <footer class="footer">
+    <p>MUN Delegate Allocator &mdash; Powered by Google Sheets</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
